@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Licurio</title>
+<meta name="description" content="Licurio: zbori cu un licurici printre ciuperci uriașe și flori atârnate. Joc original, gratuit, merge și fără internet.">
+<meta name="theme-color" content="#7a2348">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Licurio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/750x1334.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Licurio"></canvas>
+
+<div id="hud">
+  <div id="dew" role="img" aria-label="Shield"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="score">0</div>
+  <div id="tools">
+    <button id="pau" class="off" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+    <button id="snd" aria-label="Sound" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="mute" style="display:none" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  </div>
+</div>
+<p id="toast" role="status"></p>
+
+<section id="panel" class="card" role="dialog" aria-labelledby="ttl" tabindex="-1">
+  <h1 id="ttl">Licurio</h1>
+  <div id="nums" hidden><span id="nScore"><b id="last">0</b><small id="lScore">score</small></span><span><b id="best">0</b><small id="lBest">best</small></span><span id="nDew"><b id="earn">0</b><small id="lDew">dew</small></span></div>
+  <p id="msg">Tap, click or press Space to flap. Five dewdrops give you a shield.</p>
+  <div id="goal" hidden><div><span id="goalTxt"></span><b id="goalRw"></b></div><i><u><em id="goalBar"></em></u><span id="goalNum"></span></i></div>
+  <button id="go" class="big">Fly</button>
+  <div id="row">
+    <button id="toShop" class="side" hidden><span id="shopTxt">Fireflies</span><span id="purse" class="purse">0</span></button>
+    <div id="opts"><button id="mus" aria-pressed="true">Music</button><button id="lng" lang="ro">Română</button></div>
+  </div>
+</section>
+
+<section id="offer" class="card mid" role="dialog" aria-labelledby="offT" tabindex="-1" hidden>
+  <h2 id="offT">Light up again?</h2>
+  <p id="offMsg"></p>
+  <button id="offAd" class="big"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor"/></svg><span id="offAdT"></span></button>
+  <button id="offDew" class="big"><svg class="i" viewBox="0 0 24 24"><path d="M12 3c3 4.6 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 3-6.400 6-11z"/></svg><span id="offDewT"></span></button>
+  <button id="offNo" class="big">End this flight</button>
+  <p id="offErr" role="status"></p>
+</section>
+
+<section id="shop" class="card mid" role="dialog" aria-labelledby="shopT" tabindex="-1" hidden>
+  <header><h2 id="shopT">Fireflies</h2><b id="wallet" class="purse">0</b></header>
+  <div id="skins"></div>
+  <p id="shopMsg" role="status"></p>
+  <button id="gift" class="side" hidden><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor"/></svg><span id="giftT"></span></button>
+  <button id="back" class="big">Back</button>
+</section>
+
+<div id="busy" role="alert" aria-busy="true" hidden></div>
+
+<script>window.LICURIO_APP=true</script>
+<script src="game.js"></script>
+<script src="install.js"></script>
+</body>
+</html>
