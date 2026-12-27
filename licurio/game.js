@@ -87,11 +87,11 @@ function tidy(o){
   return p;
 }
 function load(){
-  let s=null,old=0;
-  if(sdk&&!dataOff)try{s=sdk.data.getItem(KEY)}catch{dataOff=true}
+  let s=null,old=0,kit=false;
+  if(sdk&&!dataOff)try{s=sdk.data.getItem(KEY);kit=!!s}catch{dataOff=true}
   if(!s)try{s=localStorage.getItem(KEY);old=+localStorage.getItem(OLD)||0}catch{}
   let o=null;try{o=s&&JSON.parse(s)}catch{}
-  const p=tidy(o);p.best=Math.max(p.best,clamp(Math.floor(old),0,1e9));return{p,found:!!o};
+  const p=tidy(o);p.best=Math.max(p.best,clamp(Math.floor(old),0,1e9));return{p,kit:kit&&!!o};
 }
 function save(){
   const s=JSON.stringify(prof);
@@ -269,7 +269,7 @@ async function launch(){
   if(wantMid()){await showAd('midgame');begin(true)}else begin(false);
 }
 function die(){
-  S.mode='fall';S.fall=.6;S.shake=calm?0:.3;gameplay(false);sfx.hit();burst(16,skinOf(prof.skin).tail);mixAudio();
+  S.mode='fall';S.fall=.6;S.shake=calm?0:.3;keepBest();save();gameplay(false);sfx.hit();burst(16,skinOf(prof.skin).tail);mixAudio();
 }
 function settle(){
   const now=Date.now(),can=!S.cont&&S.score>=5&&prof.runs>=2&&now-lastOffer>OFFER_EVERY&&(adsOn()||prof.dew>=REVIVE);
@@ -301,10 +301,11 @@ function burst(n,c){if(calm)return;for(let i=0;i<n;i++){const a=i/n*TAU,s=90+Mat
 const goalNow=()=>GOALS[prof.goal]||['sum',300,60];
 const goalHave=()=>{const[t,n]=goalNow();return Math.min(n,t==='run'?S.score:t==='drops'?S.got:prof.prog)};
 function bump(type){
-  const[t,n,r]=goalNow();if(t!==type)return;
+  let[t,n,r]=goalNow(),won=0;if(t!==type)return;
   if(t==='sum'||t==='shield')prof.prog++;
-  if(goalHave()<n)return;
-  prof.goal++;prof.prog=0;prof.dew+=r;S.earn+=r;toast(tx.goalDone(r),2400);sfx.goal();save();
+  while(goalHave()>=n){prof.goal++;prof.prog=0;won+=r;[t,n,r]=goalNow()} // the next goal may already be met too
+  if(!won)return;
+  prof.dew+=won;S.earn+=won;toast(tx.goalDone(won),2400);sfx.goal();save();
 }
 
 const touch=(x,y,l,t,r,b)=>{const dx=x-clamp(x,l,r),dy=y-clamp(y,t,b);return dx*dx+dy*dy<R*R};
@@ -559,8 +560,8 @@ const press=(id,fn)=>$(id).addEventListener('click',e=>{unlock();if(adBusy)retur
 press('go',()=>S.mode==='pause'?resume():launch());
 press('pau',()=>pause());
 press('snd',e=>{prof.snd=prof.snd?0:1;save();mixAudio();paintPanel();if(prof.snd)sfx.tick();if(e.detail)$('snd').blur()});
-press('mus',()=>{prof.mus=prof.mus?0:1;save();mixAudio();paintPanel()});
-press('lng',()=>{prof.lang=tx.otherLang;save();setLang();hud();paintPanel()});
+press('mus',e=>{if(locked())return;if(e.detail)$('mus').blur();prof.mus=prof.mus?0:1;save();mixAudio();paintPanel()});
+press('lng',e=>{if(locked())return;if(e.detail)$('lng').blur();prof.lang=tx.otherLang;save();setLang();hud();paintPanel()});
 press('toShop',()=>{if(locked())return;sfx.tick();card('shop')});
 press('back',()=>{sfx.tick();card('panel')});
 press('offNo',()=>{if(!locked())finish()});
@@ -598,12 +599,12 @@ function size(){
   if(!S)return;
   const move=px()-before;
   if(S.mode==='idle'){for(const o of S.obs)o.x*=W/old}
-  else{for(const o of S.obs)o.x+=move;for(const q of S.drops)q.x+=move;S.nextX+=move;fill();if(Math.abs(W/old-1)>.25)pause(true)}
+  else{for(const o of S.obs)o.x+=move;for(const q of S.drops)q.x+=move;S.nextX+=move;fill();if(Math.abs(W/old-1)>.25)pause()}
 }
 addEventListener('resize',size);
 if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
 
-function hold(){if(APP)try{if(S.mode==='pause')localStorage.setItem(HELD,JSON.stringify({at:Date.now(),S}));else localStorage.removeItem(HELD)}catch{}}
+function hold(){if(APP)try{if(S.mode==='pause')localStorage.setItem(HELD,JSON.stringify({at:Date.now(),S,W}));else localStorage.removeItem(HELD)}catch{}}
 function held(){if(!APP)return null;try{const o=JSON.parse(localStorage.getItem(HELD));localStorage.removeItem(HELD);return o&&o.S&&o.S.mode==='pause'&&Array.isArray(o.S.obs)&&Date.now()-o.at<36e5?o:null}catch{return null}}
 addEventListener('pagehide',()=>{if(S){pause(true);save();hold()}});
 
@@ -616,7 +617,7 @@ function loop(now){
   draw();
 }
 function start(d){
-  S=d&&d.S&&d.S.mode?Object.assign(fresh(),d.S):fresh();size();
+  S=d&&d.S&&d.S.mode?Object.assign(fresh(),d.S):fresh();W=d&&d.W>0?d.W:cv.clientWidth/cv.clientHeight*H||W;size();
   if(S.mode==='idle'&&!S.obs.length)S.obs=[{x:W*.84,y:215,gap:196,sway:0,open:0,ph:0,look:0,bell:0,done:true}];
   hud();
   const m=S.mode;
@@ -624,19 +625,20 @@ function start(d){
   requestAnimationFrame(loop);
 }
 async function boot(){
-  prof=load().p;setLang();
+  prof=load().p;setLang();const base=prof.dew;
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),here=/(^|\.)(crazygames\.[a-z.]+|localhost|127\.0\.0\.1)$/.test(location.hostname)||/useLocalSdk=true/.test(location.search);
   const kit=bootSDK().then(()=>{
     if(!sdk)return;
-    const was=prof,{p,found}=load();
-    if(ready){ // the kit came late: keep whatever was won meanwhile
-      p.best=Math.max(p.best,was.best);p.dew+=found?S.earn:was.dew;if(!found){p.own=was.own;p.skin=was.skin;p.goal=was.goal;p.prog=was.prog;p.runs=was.runs}
+    const was=prof,{p,kit}=load();
+    if(ready&&kit){ // the kit came late: add what was won meanwhile to the saved progress
+      p.best=Math.max(p.best,was.best);p.dew=Math.max(0,p.dew+was.dew-base);p.runs=Math.max(p.runs,was.runs);
+      p.own=SKINS.filter(q=>p.own.includes(q.id)||was.own.includes(q.id)).map(q=>q.id);
     }
-    prof=p;setLang();tell('loadingStop');if(live)tell('gameplayStart');
+    prof=ready&&!kit?was:p;if(ready)save();setLang();tell('loadingStop');if(live)tell('gameplayStart');
     if(S&&cardOpen)card(cardOpen);if(S)hud();mixAudio();
   });
   const hot=window.claude&&window.claude.hot;
-  hot?.snapshot?.(()=>({S}));
+  hot?.snapshot?.(()=>({S,W}));
   if(hot?.ready)hot.ready(start);else start(hot?.data||held());
   if(window.CrazyGames&&here)await Promise.race([kit,wait(4000)]);
   ready=true;if(S&&cardOpen==='panel')paintPanel();
