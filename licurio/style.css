@@ -86,6 +86,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
   #skins{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}#skins canvas{max-width:60px}#skins button{font-size:13px}#skins b{font-size:13px}
 }
 @media (max-height:500px) and (orientation:landscape) and (max-width:620px){#toShop{padding:4px 8px}#opts button{padding:0 5px}#skins button,#skins b{font-size:12px}.card h1{font-size:24px}}
+@media (max-width:340px){#nums{gap:10px}#nums span{gap:4px;font-size:14px}#nums b{font-size:22px}}
 
 /* web-app extras */
 #inst{margin-top:10px}#panel.mid #inst{display:none}

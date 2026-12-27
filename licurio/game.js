@@ -68,7 +68,7 @@ const ZONES=[
  ['#a8527a','#ffd3b0','#fff6dc','#e793a0','#c0648a','#5c2550',.1],
  ['#2f7d78','#f4d98a','#fff8d8','#c9b56a','#7d9660','#2a4a45',0],
  ['#1d3566','#7d8fc4','#f3efff','#56699f','#35467c','#16234a',1]];
-const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=p(a),y=p(b);return`rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*t))})`};
+const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=p(a),y=p(b);const m=1.1*t*(1-t);return`rgb(${x.map((v,i)=>{const c=v+(y[i]-v)*t;return Math.round(c+([92,58,128][i]-c)*m)})})`}; // a touch of violet keeps the change of light from going grey
 const hash=n=>{const x=Math.sin(n*127.1+31.7)*43758.5453;return x-Math.floor(x)};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
