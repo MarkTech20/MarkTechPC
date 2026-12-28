@@ -5,43 +5,41 @@ const $=i=>document.getElementById(i);
 const cv=$('c'),g=cv.getContext('2d',{alpha:false});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const H=640,FLOOR=H-46,R=13,TAU=Math.PI*2,GRAV=1450,STEP=256;
-let W=360,k=1;
+let W=360,k=1,roof=12;
 
 /* ---------- words ---------- */
 const roN=(n,one,many)=>n===1?`1 ${one}`:`${n}${n>0&&(n%100===0||n%100>19)?' de':''} ${many}`;
 const enN=(n,one,many)=>`${n} ${n===1?one:many}`;
 const WORDS={
 en:{
-  title:'Licurio',how:'Tap, click or press Space to flap. Five dewdrops give you a shield.',
+  title:'Licurio',how:'Tap, click or press Space to flap. Touch anything and the flight is over.',
   fly:'Fly',again:'Fly again',resume:'Keep flying',loading:'Loading…',
   paused:'Paused',pausedMsg:'Your firefly is right where you left it.',over:'Lights out',record:'New best!',
   score:'score',best:'best',dew:'dew',shop:'Fireflies',back:'Back',music:'Music',other:'Română',otherLang:'ro',
   run:n=>`Pass ${enN(n,'gate','gates')} in one flight`,drops:n=>`Collect ${enN(n,'dewdrop','dewdrops')} in one flight`,
-  sum:n=>`Pass ${enN(n,'gate','gates')} in total`,shield:n=>n===1?'Survive a hit with your shield':`Survive ${n} hits with your shield`,
+  sum:n=>`Pass ${enN(n,'gate','gates')} in total`,
   plus:n=>`+${n} dew`,goalDone:n=>`Goal done! +${n} dew`,
   ranks:['Spark','Lantern','Star','Sunrise'],rank:r=>`Rank: ${r}.`,next:(n,r)=>`${enN(n,'more point','more points')} to reach ${r}.`,top:'That is the highest rank.',
-  offer:'Light up again?',offerMsg:n=>`Carry on from ${enN(n,'point','points')}.`,offerAd:'Watch an ad to fly on',offerDew:n=>`Use ${n} dew to fly on`,offerNo:'End this flight',
   adNone:'No ad is available right now. Try again later.',adBlock:'The ad could not load. An ad blocker may be stopping it.',
   gift:n=>`Watch an ad for ${n} dew`,giftWait:s=>`Next gift in ${s}`,gifted:n=>`You got ${n} dew!`,
   using:'Chosen',use:'Choose',need:n=>`Collect ${n} more dew to unlock this one.`,
   zones:['Dusk','Night','Dawn','Morning','Blue hour'],
-  hint:'Tap again and again to stay up',meter:n=>`Shield: ${n} of 5 dewdrops`,sound:'Sound',pause:'Pause',
+  hint:'Tap again and again to stay up',meter:n=>`Dewdrops in this flight: ${n}`,sound:'Sound',pause:'Pause',
   names:{licu:'Licu',mint:'Minty',ember:'Ember',acorn:'Acorn',petal:'Petal',frost:'Frost',moon:'Luna',queen:'Queen'}},
 ro:{
-  title:'Licurio',how:'Atinge, dă clic sau apasă Space ca să bați din aripi. Cinci picături de rouă îți dau un scut.',
+  title:'Licurio',how:'Atinge, dă clic sau apasă Space ca să bați din aripi. Dacă te lovești de ceva, zborul se încheie.',
   fly:'Zboară',again:'Încă o dată',resume:'Continuă',loading:'Se încarcă…',
   paused:'Pauză',pausedMsg:'Licuriciul te așteaptă exact unde ai rămas.',over:'S-\u2060a stins lumina',record:'Record nou!',
   score:'scor',best:'record',dew:'rouă',shop:'Licurici',back:'Înapoi',music:'Muzică',other:'English',otherLang:'en',
   run:n=>`Treci de ${roN(n,'obstacol','obstacole')} într-\u2060un zbor`,drops:n=>`Adună ${roN(n,'picătură','picături')} într-\u2060un zbor`,
-  sum:n=>`Treci de ${roN(n,'obstacol','obstacole')} în total`,shield:n=>n===1?'Scapă de o lovitură cu scutul':`Scapă de ${roN(n,'lovitură','lovituri')} cu scutul`,
+  sum:n=>`Treci de ${roN(n,'obstacol','obstacole')} în total`,
   plus:n=>`+${roN(n,'picătură','picături')}`,goalDone:n=>`Misiune îndeplinită! +${roN(n,'picătură','picături')}`,
   ranks:['Scânteie','Felinar','Stea','Răsărit'],rank:r=>`Rang: ${r}.`,next:(n,r)=>`Încă ${roN(n,'punct','puncte')} până la ${r}.`,top:'Acesta e cel mai înalt rang.',
-  offer:'Te aprinzi din nou?',offerMsg:n=>`Continui de la ${roN(n,'punct','puncte')}.`,offerAd:'Vezi o reclamă și continui',offerDew:n=>`Dai ${roN(n,'picătură','picături')} și continui`,offerNo:'Închei zborul',
   adNone:'Nu e nicio reclamă disponibilă acum. Încearcă mai târziu.',adBlock:'Reclama nu s-a încărcat. Poate o oprește un program de blocare.',
   gift:n=>`Vezi o reclamă: +${roN(n,'picătură','picături')}`,giftWait:s=>`Următorul cadou în ${s}`,gifted:n=>`Ai primit ${roN(n,'picătură','picături')}!`,
   using:'Ales',use:'Alege',need:n=>`Mai adună ${roN(n,'picătură','picături')} ca să-\u2060l deblochezi.`,
   zones:['Apus','Noapte','Zori','Dimineață','Ora albastră'],
-  hint:'Atinge de mai multe ori ca să rămâi în aer',meter:n=>`Scut: ${n} din 5 picături`,sound:'Sunet',pause:'Pauză',
+  hint:'Atinge de mai multe ori ca să rămâi în aer',meter:n=>`Picături în acest zbor: ${n}`,sound:'Sunet',pause:'Pauză',
   names:{licu:'Licu',mint:'Mentă',ember:'Jar',acorn:'Ghindă',petal:'Petală',frost:'Brumă',moon:'Luna',queen:'Regina'}}
 };
 let lang='en',tx=WORDS.en;
@@ -57,10 +55,10 @@ const SKINS=[
  {id:'moon',cost:600,glow:'#d9d4ff',tail:'#c3bbf2',core:'#f7f5ff',ring:'#6f66b0',body:'#2a2c5c',head:'#454a8c',wing:'#f1efff',wing2:'#cdc8f0',acc:'cap'},
  {id:'queen',cost:1000,glow:'#ffe27a',tail:'#ffc928',core:'#fffbe0',ring:'#c78a10',body:'#7a1f3d',head:'#a32d4f',wing:'#fff8d9',wing2:'#ffe08a',acc:'crown'}];
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
-const GOALS=[['run',3,5],['drops',3,5],['sum',15,10],['run',8,10],['shield',1,15],['drops',8,15],['run',15,20],['sum',60,25],['shield',3,25],['run',25,30],
- ['drops',20,30],['sum',150,40],['run',40,50],['shield',8,50],['drops',35,50],['run',60,75],['sum',400,75],['run',80,100],['drops',60,100],['run',100,150]];
+const GOALS=[['run',3,5],['drops',3,5],['sum',15,10],['run',8,10],['sum',30,15],['drops',8,15],['run',15,20],['sum',60,25],['run',20,25],['run',25,30],
+ ['drops',20,30],['sum',150,40],['run',40,50],['sum',250,50],['drops',35,50],['run',60,75],['sum',400,75],['run',80,100],['drops',60,100],['run',100,150]];
 const RANKS=[10,25,50,100];
-const REVIVE=15,GIFT=25,GIFT_EVERY=300e3,OFFER_EVERY=90e3,MID_EVERY=180e3;
+const GIFT=25,GIFT_EVERY=300e3,MID_EVERY=180e3;
 // Each time of day: sky top, sky bottom, disc, far hills, haze, ground, stars 0..1
 const ZONES=[
  ['#7a2348','#f58a5b','#ffe0a0','#d9605a','#a63a55','#4a1737',0],
@@ -100,7 +98,7 @@ function save(){
 }
 
 /* ---------- CrazyGames SDK (absent elsewhere: the game simply runs without ads) ---------- */
-let adsOff=false,adBusy=false,adSeq=0,adMute=false,extMute=false,lastAd=Date.now(),lastOffer=-1e12,live=false,flights=0;
+let adsOff=false,adBusy=false,adSeq=0,adMute=false,extMute=false,lastAd=Date.now(),live=false,flights=0;
 const tell=f=>{if(sdk)try{sdk.game[f]()}catch{}};
 function gameplay(on){if(on===live)return;live=on;tell(on?'gameplayStart':'gameplayStop')}
 const adsOn=()=>!!sdk&&!adsOff;
@@ -188,8 +186,6 @@ const sfx={
   flap(){hiss(.09,1100,.07);tone(300,.07,{to:410,vol:.05})},
   pass(n){bellTone(LADDER[n%8]);if(n%10===0)[784,988,1175].forEach((f,i)=>bellTone(f,.08+i*.08,.1))},
   dew(){tone(1180,.1,{to:1760,vol:.08});tone(2350,.07,{vol:.025,at:.05})},
-  ready(){[1047,1319,1568].forEach((f,i)=>tone(f,.22,{vol:.06,at:.08+i*.06}))},
-  crack(){tone(760,.24,{type:'triangle',to:260,vol:.14});hiss(.16,2600,.12,'highpass')},
   hit(){tone(190,.3,{type:'triangle',to:58,vol:.26});hiss(.22,420,.3,'lowpass')},
   goal(){[784,988,1175,1568].forEach((f,i)=>bellTone(f,i*.09,.11))},
   buy(){[587,880].forEach((f,i)=>bellTone(f,i*.1,.14))},
@@ -231,13 +227,16 @@ function musicTick(){
 /* ---------- the flight ---------- */
 let S=null;
 function fresh(){
-  return{mode:'idle',y:205,v:0,t:0,dist:0,score:0,dew:0,got:0,earn:0,safe:0,zone:0,obs:[],drops:[],bits:[],nextX:0,lastGap:290,n:0,cd:0,shake:0,fall:0,cont:false,taps:0,b0:prof.best,lockAt:0,trail:0,look:1,bell:2};
+  return{mode:'idle',y:205,v:0,t:0,dist:0,score:0,got:0,earn:0,zone:0,obs:[],drops:[],bits:[],nextX:0,lastGap:290,n:0,cd:0,shake:0,fall:0,taps:0,b0:prof.best,lockAt:0,trail:0,look:1,bell:2};
 }
 const px=()=>Math.min(W*.3,260);
+const speedAt=n=>Math.min(242,174+n*1.6),swayOf=n=>n>=9&&n%3===0?20:0;
 function addGate(x){
-  const n=S.n,gap=Math.max(150,200-n*1.4),lo=80+gap/2,hi=FLOOR-80-gap/2,was=S.lastGap;
-  const y=clamp(was+(Math.random()-.5)*260,lo,hi);
-  S.obs.push({x,y,gap,sway:n>=12&&n%3===0?18:0,open:n>=20&&n%5===0?36:0,ph:Math.random()*6,look:S.look=(S.look+1+Math.floor(Math.random()*3))%4,bell:S.bell=(S.bell+1+Math.floor(Math.random()*3))%4,done:false,flag:n===S.b0&&n>=3});
+  const n=S.n,gap=Math.max(144,190-n*1.5),lo=80+gap/2,hi=FLOOR-80-gap/2,was=S.lastGap;
+  // the next gap never lies further than a fall or a climb can reach at this speed, so every gate can be passed
+  const t=158/speedAt(n),both=swayOf(n)+(n?swayOf(n-1):0),down=Math.min(150,725*t*t-415*t+9+gap/2-both),up=Math.min(160,237*t+36-both);
+  const y=clamp(was+(Math.random()<down/(up+down)?-Math.random()*up:Math.random()*down),lo,hi);
+  S.obs.push({x,y,gap,sway:swayOf(n),open:n>=20&&n%5===0?28:0,ph:Math.random()*6,look:S.look=(S.look+1+Math.floor(Math.random()*3))%4,bell:S.bell=(S.bell+1+Math.floor(Math.random()*3))%4,done:false,flag:n===S.b0&&n>=3});
   const put=(f,dy=0)=>S.drops.push({x:x-STEP*(1-f),y:clamp(was+(y-was)*f*f*(3-2*f)+dy,70,FLOOR-60)});
   if(n===0)S.drops.push({x:x-128,y});
   else if(n%2===1)put(.5,(Math.random()-.5)*80);
@@ -249,7 +248,7 @@ const gy=o=>o.y+Math.sin(S.t*1.7+o.ph)*o.sway;
 const gg=o=>o.gap+(o.open?(1+Math.sin(S.t*2.1+o.ph))*.5*o.open:0);
 
 function begin(wait){
-  const y=S?S.y:205;S=fresh();if(!wait)S.y=clamp(y,120,330);
+  hang();const y=S?S.y:205;S=fresh();if(!wait)S.y=clamp(y,160,330);
   S.nextX=Math.max(W+60,440);fill();flights++;
   if(wait){S.mode='count';S.cd=2.4;S.v=-300}else{S.mode='play';S.v=-400;S.taps=1;gameplay(true);sfx.flap()}
   shut();hud();mixAudio();
@@ -262,32 +261,19 @@ function pause(auto){
 function resume(){if(S.mode!=='pause'||adBusy)return;S.mode='count';S.cd=2.4;shut();mixAudio()}
 const keepBest=()=>{if(S.score>prof.best)prof.best=S.score};
 const locked=()=>performance.now()<S.lockAt;
-const wantMid=()=>adsOn()&&S.mode==='over'&&!S.offered&&flights>=2&&Date.now()-lastAd>=MID_EVERY&&!sdk.game.isOfflineMode;
+const wantMid=()=>adsOn()&&S.mode==='over'&&flights>=2&&Date.now()-lastAd>=MID_EVERY&&!sdk.game.isOfflineMode;
 async function launch(){
   if(adBusy||locked()||!ready)return;
   if(S.mode!=='idle'&&S.mode!=='over')return;
   if(wantMid()){await showAd('midgame');begin(true)}else begin(false);
 }
-function die(){
+function die(){ // one touch ends the flight: no shield, no second chance
   S.mode='fall';S.fall=.6;S.shake=calm?0:.3;keepBest();save();gameplay(false);sfx.hit();burst(16,skinOf(prof.skin).tail);mixAudio();
-}
-function settle(){
-  const now=Date.now(),can=!S.cont&&S.score>=5&&prof.runs>=2&&now-lastOffer>OFFER_EVERY&&(adsOn()||prof.dew>=REVIVE);
-  if(can){lastOffer=now;S.offered=true;S.mode='offer';S.lockAt=performance.now()+350;card('offer')}else finish();
 }
 function finish(){
   S.mode='over';S.lockAt=performance.now()+650;prof.best=Math.max(prof.best,load().p.best);S.rec=S.score>S.b0&&S.score>=prof.best&&S.score>0;keepBest();prof.runs++;save();
   if(S.rec&&S.score>=10&&S.b0>0)tell('happytime');
   card('panel');mixAudio();
-}
-function revive(){
-  const X=px();S.cont=true;S.obs=S.obs.filter(o=>o.done||o.x<X-60||o.x>X+130);
-  const o=S.obs.find(o=>!o.done&&o.x>X);S.y=o?clamp(o.y,130,FLOOR-130):290;S.v=0;S.safe=2.6;S.mode='count';S.cd=2.4;shut();hud();mixAudio();
-}
-function hit(floor){
-  if(S.safe>0){if(floor)S.v=-430;return}
-  if(S.dew>=5){S.dew=0;S.safe=1.6;S.v=floor?-460:-260;burst(14,'#c9f4ff');sfx.crack();hud();bump('shield');return}
-  die();
 }
 function flap(){
   if(!S||adBusy)return;
@@ -302,7 +288,7 @@ const goalNow=()=>GOALS[prof.goal]||['sum',300,60];
 const goalHave=()=>{const[t,n]=goalNow();return Math.min(n,t==='run'?S.score:t==='drops'?S.got:prof.prog)};
 function bump(type){
   let[t,n,r]=goalNow(),won=0;if(t!==type)return;
-  if(t==='sum'||t==='shield')prof.prog++;
+  if(t==='sum')prof.prog++;
   while(goalHave()>=n){prof.goal++;prof.prog=0;won+=r;[t,n,r]=goalNow()} // the next goal may already be met too
   if(!won)return;
   prof.dew+=won;S.earn+=won;toast(tx.goalDone(won),2400);sfx.goal();save();
@@ -321,13 +307,12 @@ function step(dt){
   }
   if(S.mode!=='play'){
     S.y+=S.v*dt+.5*GRAV*dt*dt;S.v+=GRAV*dt;if(S.y>FLOOR-R){S.y=FLOOR-R;S.v=0}
-    if(S.mode==='fall'&&(S.fall-=dt)<=0)settle();
+    if(S.mode==='fall'&&(S.fall-=dt)<=0)finish();
     return;
   }
-  const sp=Math.min(235,168+S.score*1.5),X=px();
-  S.dist+=sp*dt;S.safe=Math.max(0,S.safe-dt);
+  const sp=speedAt(S.score),X=px();
+  S.dist+=sp*dt;
   S.y+=S.v*dt+.5*GRAV*dt*dt;S.v=Math.min(620,S.v+GRAV*dt); // exact for any frame rate
-  if(S.y<R){S.y=R;S.v=Math.max(0,S.v)}
   S.nextX-=sp*dt;fill();
   const want=Math.floor(S.score/10);if(S.zone<want)S.zone=Math.min(want,S.zone+dt*.5);
   for(const o of S.obs){
@@ -342,7 +327,6 @@ function step(dt){
     d.x-=sp*dt;
     if(!d.got&&Math.hypot(d.x-X,d.y-S.y)<R+15){
       d.got=true;S.got++;S.earn++;prof.dew++;sfx.dew();
-      if(S.dew<5&&++S.dew===5)sfx.ready();
       if(!calm)for(let i=0;i<5;i++)S.bits.push({x:0,y:S.y,vx:(Math.random()-.3)*120,vy:-40-Math.random()*90,l:.45,c:'#c9f4ff'});
       hud();bump('drops');
     }
@@ -350,12 +334,12 @@ function step(dt){
   if(S.obs[0]&&S.obs[0].x<-160)S.obs.shift();
   while(S.drops[0]&&(S.drops[0].x<-40))S.drops.shift();
   if(!calm&&(S.trail+=dt)>.07){S.trail=0;S.bits.push({x:-14,y:S.y+4,vx:-sp*.8,vy:8,l:.5,c:skinOf(prof.skin).glow,s:2.4})}
-  if(S.y>FLOOR-R){S.y=FLOOR-R;hit(true);return}
+  if(S.y>FLOOR-R||S.y<roof+R){S.y=clamp(S.y,roof+R,FLOOR-R);die();return} // the ground and the leaves above count too
   for(const o of S.obs){
     if(o.x>X+60)break;if(o.x<X-60)continue;
     const y=gy(o),h=gg(o)/2,a=y-h,b=y+h;
     if(touch(X,S.y,o.x-13,-50,o.x+13,a-36)||touch(X,S.y,o.x-27,a-38,o.x+27,a-4)||
-       touch(X,S.y,o.x-27,b+7,o.x+27,b+29)||touch(X,S.y,o.x-37,b+17,o.x+37,b+29)||touch(X,S.y,o.x-15,b+29,o.x+15,H)){hit(false);break}
+       touch(X,S.y,o.x-27,b+7,o.x+27,b+29)||touch(X,S.y,o.x-37,b+17,o.x+37,b+29)||touch(X,S.y,o.x-15,b+29,o.x+15,H)){die();return}
   }
 }
 
@@ -415,7 +399,7 @@ function sky(){
     const h=120+r*150,w=44+r*34;g.fillStyle=P[4];g.beginPath();g.moveTo(x-8,FLOOR-h);g.quadraticCurveTo(x-5,FLOOR-h/2,x-19,H);g.lineTo(x+19,H);g.quadraticCurveTo(x+5,FLOOR-h/2,x+8,FLOOR-h);g.fill();
     capShape(g,x,FLOOR-h-27,w,34);g.fill();
   });
-  layer(.35,96,(x,r)=>{el(g,x,-14,74,32+r*24,P[4])}); // canopy
+  layer(.35,96,(x,r)=>{el(g,x,roof-22,74,24+r*12,P[4])}); // canopy, far away
   if(!calm)for(let i=0;i<9;i++){ // other fireflies, far away
     const u=(hash(i+9)*(W+80)+W*9-S.dist*.3+Math.sin(S.t*.5+i)*24)%(W+80)-40,v=150+hash(i+40)*330+Math.sin(S.t*.8+i*2)*18,p=.35+.35*Math.sin(S.t*2+i*1.7);
     g.globalAlpha=p*.35;el(g,u,v,7,7,'#ffe98a');g.globalAlpha=p;el(g,u,v,2.2,2.2,'#fff7cf');
@@ -427,6 +411,10 @@ function ground(P){
   g.beginPath();
   layer(1,34,(x,r)=>{for(const d of[-10,-3,5]){g.moveTo(x+d-4,FLOOR+3);g.quadraticCurveTo(x+d,FLOOR-8,x+d*2.2,FLOOR-10-r*15);g.quadraticCurveTo(x+d+3,FLOOR-6,x+d+4,FLOOR+3)}});
   g.fill();g.globalAlpha=.4;layer(1,150,(x,r)=>{el(g,x,FLOOR+24+r*8,20+r*18,3.5,P[3])});g.globalAlpha=1;
+}
+function leaves(P){ // the roof of leaves: touching it ends the flight
+  g.fillStyle=P[5];g.fillRect(-20,-20,W+40,roof+14);g.beginPath();
+  layer(1,30,(x,r)=>{for(const[d,q]of[[-8,0],[7,.5]]){const a=x+d,e=roof+2-((r+q)%1)*5;g.moveTo(a-9,roof-9);g.quadraticCurveTo(a-7,e-1,a+3,e);g.quadraticCurveTo(a+9,e-7,a+8,roof-9)}});g.fill();
 }
 function gate(o){
   const y=gy(o),h=gg(o)/2,a=y-h,b=y+h,x=o.x;
@@ -442,7 +430,6 @@ function gate(o){
 function bug(c,s,o){ // the firefly, facing right, centred on its body
   const E=(x,y,a,b,f,r)=>el(c,x,y,a,b,f,r),on=o.live!==false;
   if(on){const q=o.halo||62,h=c.createRadialGradient(-9,3,4,-9,3,q);h.addColorStop(0,s.glow+'cc');h.addColorStop(1,s.glow+'00');c.fillStyle=h;c.beginPath();c.arc(-9,3,q,0,TAU);c.fill()}
-  if(o.ring){c.strokeStyle=o.ring;c.lineWidth=2.5;c.beginPath();c.arc(-1,0,27,0,TAU);c.stroke()}
   E(-11,4,14,10,on?s.tail:'#9a7a63',-.18);if(on)E(-13,1,7,4,s.core,-.18);
   c.strokeStyle=on?s.ring:'#6d5148';c.lineWidth=2;for(const q of[-15,-8]){c.beginPath();c.moveTo(q,-4);c.quadraticCurveTo(q-3,4,q,13);c.stroke()}
   c.strokeStyle='#3b1430';c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.moveTo(1,8);c.lineTo(-2,15);c.moveTo(6,8);c.lineTo(5,15);c.stroke();
@@ -465,11 +452,10 @@ function bug(c,s,o){ // the firefly, facing right, centred on its body
   c.save();c.translate(1,-6);c.rotate(w);c.globalAlpha=.88;E(-9,-9,17,7.5,s.wing,.75);c.globalAlpha=.62;E(-14,-1,12,5.5,s.wing2,.2);c.restore();
 }
 function hero(x,y){
-  const on=S.mode!=='fall'&&S.mode!=='over'&&S.mode!=='offer',tilt=S.mode==='idle'?0:clamp(S.v/800,-.4,.8);
-  if(S.safe>0&&S.mode==='play'&&Math.sin(S.t*26)>.35)g.globalAlpha=.45;
+  const on=S.mode!=='fall'&&S.mode!=='over',tilt=S.mode==='idle'?0:clamp(S.v/800,-.4,.8);
   g.save();g.translate(x,y);g.rotate(tilt);
   const q=calm||S.mode!=='play'?0:clamp(-S.v/2600,-.14,.16);g.scale(1-q*.6,1+q*.6);
-  bug(g,skinOf(prof.skin),{t:S.t,v:S.v,live:on,still:calm,ring:S.safe>0||S.dew>=5?'#c9f4ff':''});g.restore();g.globalAlpha=1;
+  bug(g,skinOf(prof.skin),{t:S.t,v:S.v,live:on,still:calm});g.restore();
 }
 function label(s,x,y,size,width){
   g.font=`800 ${size}px Grandstander,"Trebuchet MS",sans-serif`;g.textAlign='center';g.textBaseline='middle';
@@ -481,7 +467,7 @@ function draw(){
   const P=sky(),X=px();
   for(const o of S.obs)gate(o);
   for(const d of S.drops)if(!d.got)stamp('drop',40,40,20,20,drawDrop,d.x,d.y+(calm?0:Math.sin(S.t*3+d.x*.01)*3));
-  ground(P);
+  ground(P);leaves(P);
   for(const b of S.bits){g.globalAlpha=clamp(b.l*2,0,1);const r=b.s||3.5;el(g,X+b.x,b.y,r,r,b.c)}g.globalAlpha=1;
   hero(X,S.y);
   if(S.mode==='play'&&prof.runs<2&&S.taps<5&&S.score<1)label(tx.hint,W/2,470,24,W-40);
@@ -494,12 +480,12 @@ function toast(s,ms){const e=$('toast');e.textContent=s;e.className='on';clearTi
 function hud(pop){
   $('score').textContent=S.score;
   if(pop&&!calm&&$('score').animate)$('score').animate([{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:180,easing:'ease-out'});
-  const d=$('dew');[...d.children].forEach((e,i)=>{e.className=i<S.dew?'on':''});d.className=S.dew>=5?'full':'';d.setAttribute('aria-label',tx.meter(S.dew));
+  $('dew').textContent=S.got;$('dew').setAttribute('aria-label',tx.meter(S.got));
 }
 function card(id){
-  cardOpen=id;if(id)$('toast').className='';for(const c of['panel','offer','shop'])$(c).hidden=c!==id;
+  cardOpen=id;if(id)$('toast').className='';for(const c of['panel','shop'])$(c).hidden=c!==id;
   document.body.className=id?'carded':'';$('pau').classList.toggle('off',S.mode!=='play'&&S.mode!=='count');
-  if(id==='panel')paintPanel();if(id==='offer')paintOffer();if(id==='shop')paintShop();
+  if(id==='panel')paintPanel();if(id==='shop')paintShop();
   if(id)$(id).focus({preventScroll:true});
 }
 function shut(){card('');document.activeElement?.blur?.();try{window.focus()}catch{}}
@@ -522,11 +508,6 @@ function paintPanel(){
   $('mus').textContent=tx.music;$('mus').setAttribute('aria-pressed',!!prof.mus);$('lng').textContent=tx.other;$('lng').lang=tx.otherLang;
   $('snd').setAttribute('aria-label',tx.sound);$('snd').setAttribute('aria-pressed',!!prof.snd);$('wave').style.display=prof.snd?'':'none';$('mute').style.display=prof.snd?'none':'';
   $('pau').setAttribute('aria-label',tx.pause);
-}
-function paintOffer(msg=''){
-  $('offT').textContent=tx.offer;$('offMsg').textContent=tx.offerMsg(S.score);
-  $('offAd').hidden=!adsOn();$('offAdT').textContent=tx.offerAd;
-  $('offDew').hidden=prof.dew<REVIVE;$('offDewT').textContent=tx.offerDew(REVIVE);$('offNo').textContent=tx.offerNo;$('offErr').textContent=msg;
 }
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function paintGift(){
@@ -564,14 +545,6 @@ press('mus',e=>{if(locked())return;if(e.detail)$('mus').blur();prof.mus=prof.mus
 press('lng',e=>{if(locked())return;if(e.detail)$('lng').blur();prof.lang=tx.otherLang;save();setLang();hud();paintPanel()});
 press('toShop',()=>{if(locked())return;sfx.tick();card('shop')});
 press('back',()=>{sfx.tick();card('panel')});
-press('offNo',()=>{if(!locked())finish()});
-press('offDew',()=>{if(locked()||S.mode!=='offer'||prof.dew<REVIVE)return;prof.dew-=REVIVE;save();sfx.buy();revive()});
-press('offAd',async()=>{
-  if(locked()||S.mode!=='offer')return;
-  const r=await showAd('rewarded');if(S.mode!=='offer')return;
-  if(r.ok){revive();return}
-  paintOffer(adText(r.code));$('offer').focus({preventScroll:true});
-});
 press('gift',async()=>{
   if(prof.gift+GIFT_EVERY>Date.now())return;
   const r=await showAd('rewarded');
@@ -591,7 +564,10 @@ addEventListener('keydown',e=>{
   else if(c==='ArrowDown'&&!cardOpen)e.preventDefault();
 });
 document.addEventListener('visibilitychange',()=>{if(!S)return;if(document.hidden){pause(true);save();hold()}mixAudio()});
+// the leaves hang below the clock and the camera of a phone in full screen
+function hang(){const h=cv.clientHeight;if(h)roof=clamp(12+(parseFloat(getComputedStyle($('hud')).paddingTop)-12||0)*H/h,12,60)}
 function size(){
+  hang();
   const d=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);
   if(!w||!h||(sized&&w===cv.width&&h===cv.height))return;
   const before=S?px():0,old=W;sized=true;
